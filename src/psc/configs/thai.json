@@ -1,0 +1,55 @@
+{
+  "l1": "Thai",
+  "families": {
+    "final_stop": {
+      "label": "Final stop closure",
+      "weight": 1.5,
+      "target": "Clear final {sound} at word end",
+      "minimal_pairs": {"cat": "ca"},
+      "mouth_cue": "Finish the word: close your mouth fully for {sound}, then let go.",
+      "cue_source": "draft",
+      "keywords": ["ending", "end", "final", "finish"],
+      "fallback": "Good try! Finish the word. Let me hear the ending clearly."
+    },
+    "aspiration": {
+      "label": "Aspiration of initial /p t k/",
+      "weight": 1.4,
+      "target": "Aspirated {sound} at word onset",
+      "minimal_pairs": {"pack": "back", "time": "dime"},
+      "mouth_cue": "Release a soft puff of air after {sound} before the vowel.",
+      "cue_source": "paper",
+      "keywords": ["puff", "air", "force"],
+      "fallback": "Good try! Add a small puff of air at the start of the word."
+    },
+    "cluster": {
+      "label": "Cluster simplification",
+      "weight": 1.2,
+      "target": "Both consonants in {sound}",
+      "minimal_pairs": {"play": "pay"},
+      "mouth_cue": "Say both sounds in {sound}, one right after the other.",
+      "cue_source": "draft",
+      "keywords": ["both", "together", "blend"],
+      "fallback": "Good try! Say both sounds at the start, close together."
+    },
+    "vowel_quality": {
+      "label": "Vowel quality",
+      "weight": 1.0,
+      "target": "Vowel {sound} with the right length",
+      "minimal_pairs": {"ship": "sheep"},
+      "mouth_cue": "Listen for how long the vowel lasts, then copy that length.",
+      "cue_source": "draft",
+      "keywords": ["short", "shorter", "long", "longer"],
+      "fallback": "Good try! Listen again: is the middle sound long or short?"
+    },
+    "interdental": {
+      "label": "Interdental fricatives",
+      "weight": 0.8,
+      "target": "{sound} with the tongue between the teeth",
+      "minimal_pairs": {"think": "tink"},
+      "mouth_cue": "Put your tongue tip lightly between your teeth and blow.",
+      "cue_source": "draft",
+      "keywords": ["tongue", "teeth"],
+      "fallback": "Good try! Put your tongue lightly between your teeth and blow."
+    }
+  }
+}

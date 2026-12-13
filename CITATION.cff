@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: If you use this code, please cite the paper.
+title: PSC pronunciation coach (re-implementation)
+type: software
+authors:
+  - {family-names: Polasa, given-names: Phurinat, orcid: "https://orcid.org/0009-0002-8836-8338"}
+preferred-citation:
+  type: conference-paper
+  title: "PSC: Personalized Sentence-Level Pronunciation Coaching Framework for Thai EFL Learners"
+  authors:
+    - {family-names: Polasa, given-names: Phurinat, orcid: "https://orcid.org/0009-0002-8836-8338"}
+    - {family-names: Rodjananant, given-names: Narabodee, orcid: "https://orcid.org/0009-0000-0438-1291"}
+    - {family-names: Thanadunpremdet, given-names: Thanapon, orcid: "https://orcid.org/0009-0002-7743-9540"}
+    - {family-names: Laoaree, given-names: Settapun, orcid: "https://orcid.org/0009-0003-9637-8277"}
+    - {family-names: Kruawuthikun, given-names: Chonlana, orcid: "https://orcid.org/0009-0000-4189-3296"}
+    - {family-names: Kritsuthikul, given-names: Nattapol, orcid: "https://orcid.org/0000-0003-0490-2151"}
+  collection-title: "Artificial Intelligence in Education"
+  conference:
+    name: "AIED 2026"
+  publisher:
+    name: Springer
+  year: 2026
+  doi: 10.1007/978-3-032-29744-0_31
