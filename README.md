@@ -2,18 +2,24 @@
 
 # PSC: Personalized Sentence-Level Pronunciation Coaching
 
-PSC listens to a learner read a sentence, finds the sound that went wrong, decides which error matters most for a Thai speaker, and returns one short tip they can act on.
+PSC finds the word a Thai learner of English mispronounced, decides which error matters most, and gives one short tip they can act on.
+
+Code for the AIED 2026 paper "PSC: Personalized Sentence-Level Pronunciation Coaching Framework for Thai EFL Learners".
 
 [Paper, AIED 2026](https://doi.org/10.1007/978-3-032-29744-0_31) | [Diagnostic model](docs/speech-model.md) | [From the paper to the code](docs/spec.md) | [Cite](#cite)
 
+> [!IMPORTANT]
 > **This is a re-implementation written from the published paper, started in December 2026.**
 > The original training code, checkpoints, recordings and study data are no longer available. The model here is trained on public recordings of Mandarin speakers, not Thai speakers, so its results cannot be compared with the paper's.
 
-## What it does
+## How it works
 
-<img src="docs/assets/practice-page.png" width="640" alt="The practice page after a recording. The word thought is highlighted in the sentence, with the tip: put your tongue lightly between your teeth and blow.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/example-dark.svg">
+  <img src="docs/assets/example-light.svg" alt="The sentence Please pack the blue bag today, with the word pack marked. Its Evidence Card compares pack with back and says to release a soft puff of air after p. The coach says: Good try! Add a small puff of air at the start of the word." width="100%">
+</picture>
 
-This is the system's real reply to a test recording in which the experts heard a "d" at the start of "thought". It is one of its successes, chosen as an illustration. Most errors are missed: see [Results](#results).
+The paper's example. The card and the tip are this program's output for a diagnosis written by hand. The waveform is a drawing. The trained model misses this error (see [Results](#reproduced-here)).
 
 ```mermaid
 flowchart LR
@@ -24,11 +30,23 @@ flowchart LR
     A --> E[Evidence Card]
     E --> C[Coach<br>one short tip]
     C --> L
-    classDef agent fill:#2034b4,stroke:#2034b4,color:#ffffff
-    classDef result fill:#ff9d8a,stroke:#ff9d8a,color:#17204f
-    class J,S,A,C agent
-    class E result
 ```
+
+The paper splits the work between three agents. The **Judge** checks that the learner said the right sentence. The **Speaking Agent** finds the error and fills in the Evidence Card. The **Coach** turns the card into a tip.
+
+When a sentence has several errors, the L1-aware adapter picks the one to coach first. These are the weights for Thai speakers, from Table 1 of the paper:
+
+| Error | Weight | Example |
+|---|---|---|
+| Final stop closure | 1.5 | cat → ca |
+| Aspiration of initial p, t, k | 1.4 | time → dime |
+| Cluster simplification | 1.2 | play → pay |
+| Vowel quality | 1.0 | ship → sheep |
+| Interdental fricatives | 0.8 | think → tink |
+
+To support another first language, copy [`thai.json`](src/psc/configs/thai.json), change the families and weights, and pass its path to `load_profile()`. The model does not need retraining.
+
+## Status
 
 | Part | Paper | State |
 |---|---|---|
@@ -38,9 +56,10 @@ flowchart LR
 | Coach prompt, guardrails, fallback | 2.5 | Done; works with any OpenAI-compatible model |
 | Alignment, HuBERT features, diagnostic head | 2.2 | Done; trained on public data |
 | Practice page | 3.2 | Done, as a local demo |
+| MAE, span F1, family macro-F1, FixRate | 3.1 | Done |
 | IELTS band scores and their calibration | 2.6 | Not possible yet: no recordings with examiner bands |
 
-## Try it
+## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer.
 
@@ -56,15 +75,15 @@ For real audio, first install the Montreal Forced Aligner as described in [docs/
 uv run --extra speech python -m psc.web
 ```
 
+<img src="docs/assets/practice-page.png" width="560" alt="The practice page after a recording. The word thought is highlighted in the sentence, with the tip: put your tongue lightly between your teeth and blow.">
+
+A real reply from the system to a test recording in which the experts heard a "d" at the start of "thought". It is a success chosen as an illustration. Most errors are missed.
+
 Each recording takes about three seconds on a GPU server, nearly all of it alignment. The page listens on your own computer only and keeps no recordings.
 
 By default the Coach answers with fixed templates. To use a language model, set `PSC_LLM_URL` (such as `http://localhost:8000/v1`), `PSC_LLM_MODEL` and, if needed, `PSC_LLM_KEY`. Replies that fail the guardrails are replaced with a template. The guardrails only check length, topic and wording: in a trial with Qwen3.5-4B, odd advice such as "Tighten your lips like a drum skin" still passed. Keep the templates for real learners.
 
 Run the tests with `uv run --extra speech pytest`.
-
-### Another first language
-
-Copy `src/psc/configs/thai.json`, change the families and weights, and pass its path to `load_profile()`. The model does not need retraining.
 
 ## Results
 
@@ -82,15 +101,23 @@ At the cut-off the Coach uses, 27% of its corrections are right and it finds 4% 
 
 ### Reported in the paper
 
-On the original Thai recordings, which are not available:
+These come from the original Thai recordings and have not been reproduced with this code.
+
+Agreement with certified IELTS examiners, as mean absolute error in bands (lower is better):
+
+| System | Pronunciation | Fluency | Vocabulary | Grammar |
+|---|---|---|---|---|
+| CHAI, our earlier system | 0.43 | 0.41 | 0.40 | 0.42 |
+| PSC | **0.38** | 0.41 | 0.47 | 0.50 |
+
+Finding the error (higher is better, 95% confidence intervals in brackets):
 
 | Metric | CHAI | PSC |
 |---|---|---|
-| Span F1 @ IoU > 0.5 | 0.55 [0.51, 0.59] | 0.72 [0.69, 0.75] |
-| Family macro-F1 | 0.58 [0.55, 0.61] | 0.74 [0.71, 0.77] |
-| Pronunciation MAE (IELTS bands) | 0.43 | 0.38 |
+| Span F1 @ IoU > 0.5 | 0.55 [0.51, 0.59] | **0.72** [0.69, 0.75] |
+| Family macro-F1 | 0.58 [0.55, 0.61] | **0.74** [0.71, 0.77] |
 
-The paper also reports an eight-week classroom study (N = 80) with a mean pronunciation gain of 0.85 bands for PSC and 0.32 for the control group.
+In an eight-week classroom study (N = 80), the PSC group gained 0.85 on average on IELTS-style tasks and the control group gained 0.32.
 
 ## Before using it with learners
 

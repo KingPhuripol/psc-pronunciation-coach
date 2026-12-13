@@ -58,20 +58,20 @@ print(f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>PSC cover<
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600&display=block">
 <style>
   * {{ margin: 0; box-sizing: border-box; }}
-  body {{ width: 1280px; height: 640px; overflow: hidden; background: #2034b4; color: #f3f5ff;
+  body {{ width: 1280px; height: 640px; overflow: hidden; background: #000; color: #fff;
     font: 400 23px/1.4 "Bai Jamjuree"; display: grid; grid-template-columns: 468px 1fr; }}
   header {{ padding: 54px 0 50px 60px; display: flex; flex-direction: column; }}
   h1 {{ font-size: 132px; font-weight: 600; line-height: .86; letter-spacing: -.045em; margin-left: -8px; }}
   h1 + p {{ font-size: 29px; line-height: 1.28; font-weight: 500; margin-top: 36px; }}
-  header p:last-child {{ margin-top: auto; color: #c3ccff; font-size: 20px; }}
+  header p:last-child {{ margin-top: auto; color: #b3b3b3; font-size: 20px; }}
   main {{ padding: 50px 0 50px 36px; display: grid; grid-template-rows: 1fr 1fr; gap: 26px; }}
   figure {{ display: grid; grid-template-columns: 124px 1fr; align-items: end; }}
   figcaption {{ font-size: 46px; font-weight: 500; line-height: 1; padding-bottom: 2px; }}
-  .sound {{ position: relative; height: calc(100% - 36px); border-bottom: 2px solid #8d9bf0; }}
-  .sound img {{ position: absolute; inset: 0; width: 100%; height: 100%; }}
-  .sound i {{ position: absolute; inset-block: 0; background: #ff9d8a; }}
+  .sound {{ position: relative; height: calc(100% - 36px); border-bottom: 2px solid #777; }}
+  .sound img {{ position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: difference; }}
+  .sound i {{ position: absolute; inset-block: 0; background: #fff; }}
   .sound b {{ position: absolute; bottom: calc(100% + 5px); line-height: 1; font-weight: 500;
-    font-size: 23px; color: #ffc1b4; white-space: nowrap; }}
+    font-size: 23px; color: #fff; white-space: nowrap; }}
 </style>
 <header><h1>PSC</h1><p>Personalized<br>sentence-level<br>pronunciation coaching<br>for Thai learners of English</p>
 <p>AIED 2026</p></header>
