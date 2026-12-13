@@ -5,7 +5,7 @@ from .pipeline import run_attempt
 
 SENTENCE = "Please pack the blue bag today."
 
-# Hand-written stand-ins for the diagnostic head, which is not implemented yet.
+# Written by hand so this demo needs no model. For real audio use psc.speech.diagnose.
 EXAMPLE_SPANS = [
     Span("pack", "p", 0.46, 0.71, 0.82, {"aspiration": 2.0, "final_stop": 0.3}),
     Span("blue", "bl", 0.95, 1.30, 0.20, {"cluster": 1.0}),

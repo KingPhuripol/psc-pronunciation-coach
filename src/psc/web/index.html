@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSC pronunciation practice</title>
+<style>
+  :root { color-scheme: light dark; --ink: light-dark(#17211c, #e9efe9); --soft: light-dark(#56635b, #a3b0a7);
+    --page: light-dark(#f6f7f2, #121714); --card: light-dark(#fff, #1b221e); --line: light-dark(#d5dbd2, #35403a);
+    --go: light-dark(#0b6b4a, #5fd0a2); --on-go: light-dark(#fff, #08130e); --mark: light-dark(#ffe08a, #6b5200); }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 1.0625rem/1.55 system-ui, sans-serif; }
+  main { max-width: 38rem; margin: 0 auto; padding: 3rem 1.25rem; }
+  h1 { font-size: 1.125rem; margin: 0 0 2rem; }
+  label { display: block; color: var(--soft); font-size: .9375rem; margin-bottom: .375rem; }
+  select { width: 100%; font: inherit; padding: .625rem; border: 1px solid var(--line); border-radius: .5rem;
+    background: var(--card); color: inherit; }
+  #sentence { font-size: 1.75rem; line-height: 1.3; margin: 2rem 0 1.5rem; text-wrap: balance; }
+  mark { background: var(--mark); color: inherit; border-radius: .25rem; padding: 0 .15em; }
+  button { font: inherit; font-weight: 600; min-height: 3rem; padding: 0 1.5rem; border: 0; border-radius: .5rem;
+    background: var(--go); color: var(--on-go); cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+  #status { min-height: 1.6em; margin: 1rem 0 2rem; color: var(--soft); }
+  #card { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: 1.25rem 1.5rem; }
+  #reply { font-size: 1.25rem; margin: 0 0 1rem; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1.25rem; margin: 0; }
+  dt { color: var(--soft); } dd { margin: 0; }
+  footer { margin-top: 3rem; color: var(--soft); font-size: .875rem; }
+</style>
+<main>
+  <h1>PSC pronunciation practice</h1>
+  <label for="choice">Sentence</label>
+  <select id="choice"></select>
+  <p id="sentence"></p>
+  <button id="record">Record</button>
+  <p id="status" role="status"></p>
+  <section id="card" aria-label="Feedback" hidden><p id="reply"></p><dl id="details"></dl></section>
+  <footer>Research demo. Its feedback can be wrong, and its mouth cues have not been reviewed by a teacher yet.
+    Recordings are analysed on this computer's server and not kept.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let sentences = [], recording = null;
+
+fetch("/sentences").then(r => r.json()).then(list => {
+  sentences = list;
+  $("choice").append(...list.map((s, i) => new Option(s, i)));
+  show();
+});
+$("choice").onchange = show;
+$("record").onclick = () => recording ? stop() : start();
+
+function show(word) {
+  const text = sentences[$("choice").value], box = $("sentence");
+  box.textContent = text;
+  if (typeof word !== "string") { $("card").hidden = true; $("status").textContent = ""; return; }
+  if (!word) return;
+  const at = text.toLowerCase().search(new RegExp(`\\b${word.toLowerCase()}\\b`));
+  if (at < 0) return;
+  const mark = document.createElement("mark");
+  mark.textContent = text.slice(at, at + word.length);
+  box.replaceChildren(text.slice(0, at), mark, text.slice(at + word.length));
+}
+
+async function start() {
+  let stream;
+  $("record").disabled = true;  // a second click would open a second microphone stream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    await listen(stream);
+  } catch (error) {
+    stream?.getTracks().forEach(t => t.stop());
+    $("status").textContent = stream ? "This browser could not record. Try Chrome or Edge."
+      : "Allow microphone access to record.";
+  }
+  $("record").disabled = false;
+}
+
+async function listen(stream) {
+  const context = new AudioContext({ sampleRate: 16000 });
+  const code = "registerProcessor('tap', class extends AudioWorkletProcessor {" +
+    "process(i) { if (i[0][0]) this.port.postMessage(i[0][0].slice()); return true; } })";
+  await context.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+  const tap = new AudioWorkletNode(context, "tap"), chunks = [];
+  tap.port.onmessage = e => chunks.push(e.data);
+  context.createMediaStreamSource(stream).connect(tap);
+  recording = { stream, context, chunks, timer: setTimeout(stop, 25000) };
+  show();
+  $("choice").disabled = true;
+  $("record").textContent = "Stop";
+  $("status").textContent = "Recording. Read the sentence, then press Stop.";
+}
+
+async function stop() {
+  const { stream, context, chunks, timer } = recording;
+  recording = null;
+  clearTimeout(timer);
+  stream.getTracks().forEach(t => t.stop());
+  await context.close();
+  $("record").textContent = "Record";
+  $("record").disabled = true;
+  $("status").textContent = "Listening to your recording…";
+  try {
+    const r = await fetch("/attempt", { method: "POST", body: wav(chunks), headers: { "X-Sentence": $("choice").value } });
+    const result = await r.json();
+    if (r.ok) feedback(result); else $("status").textContent = result.error || "Something went wrong. Try again.";
+  } catch { $("status").textContent = "The server did not answer. Check that it is still running."; }
+  $("record").disabled = $("choice").disabled = false;
+}
+
+function feedback(result) {
+  const card = result.card;
+  show(card ? card.word : "");
+  $("status").textContent = `Heard: “${result.transcript}”`;
+  $("reply").textContent = result.reply;
+  const rows = card ? [["Word", card.word], ["Aim for", card.target], ["Compare", card.minimal_pair.join(" / ")],
+    ["Mouth cue", card.mouth_cue], ["Next", "Say the full sentence again."]] : [];
+  $("details").replaceChildren(...rows.flatMap(([name, value]) => {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = name; dd.textContent = value;
+    return [dt, dd];
+  }));
+  $("card").hidden = false;
+}
+
+function wav(chunks) {
+  const size = chunks.reduce((n, c) => n + c.length, 0), view = new DataView(new ArrayBuffer(44 + size * 2));
+  const text = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); view.setUint32(4, 36 + size * 2, true); text(8, "WAVEfmt "); view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, 16000, true);
+  view.setUint32(28, 32000, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, "data"); view.setUint32(40, size * 2, true);
+  let at = 44;
+  for (const c of chunks) for (const x of c) { view.setInt16(at, Math.max(-1, Math.min(1, x)) * 32767, true); at += 2; }
+  return new Blob([view], { type: "audio/wav" });
+}
+</script>
+</html>

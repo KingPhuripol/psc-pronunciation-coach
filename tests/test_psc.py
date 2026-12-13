@@ -144,3 +144,8 @@ def test_mae():
     assert mae([5.0, 6.5], [5.5, 6.5]) == 0.25
     with pytest.raises(ValueError):
         mae([5.0], [5.0, 6.0])
+
+
+def test_error_outside_the_profile_gets_no_card():
+    assert prioritise([span(other=3.0, final_stop=1.0)], THAI) == []
+    assert prioritise([span(other=1.0, final_stop=3.0)], THAI)[0].family == "final_stop"

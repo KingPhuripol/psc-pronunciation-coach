@@ -54,8 +54,14 @@ def priority_weight(impact: float, prevalence: float, alpha: float, beta: float)
 
 
 def apply_prior(logits: dict[str, float], profile: dict[str, Family]) -> dict[str, float]:
-    """Add log(W_c) to each family logit, i.e. multiply its unnormalised probability by W_c."""
-    return {name: z + math.log(profile[name].weight) for name, z in logits.items()}
+    """Add log(W_c) to each family logit, i.e. multiply its unnormalised probability by W_c.
+
+    A family the profile does not list, such as the model's "other", keeps its logit.
+    """
+    return {
+        name: z + math.log(profile[name].weight) if name in profile else z
+        for name, z in logits.items()
+    }
 
 
 def prioritise(
@@ -63,7 +69,8 @@ def prioritise(
 ) -> list[Diagnosis]:
     """Label each likely error and order them, most urgent first.
 
-    min_p_error is our choice; the paper does not state a detection threshold.
+    min_p_error is our choice; the paper does not state a detection threshold. With a calibrated
+    p_error, 0.5 means a sound is corrected only when it is more likely wrong than right.
     """
     found = []
     for span in spans:
@@ -73,5 +80,7 @@ def prioritise(
             continue
         adjusted = apply_prior(span.family_logits, profile)
         family = max(adjusted, key=adjusted.__getitem__)
+        if family not in profile:
+            continue  # an error, but not one this profile has teaching content for
         found.append(Diagnosis(span, family, span.p_error * profile[family].weight))
     return sorted(found, key=lambda d: d.priority, reverse=True)

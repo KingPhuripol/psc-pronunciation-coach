@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Callable
+from http.client import HTTPException
 
 from .adapter import Family
 from .card import EvidenceCard
@@ -67,7 +68,11 @@ def coach(
         user = f"Error: {family.label}. Word: '{card.word}'.{heard_as} Mouth cue: {card.mouth_cue}"
         system = SYSTEM_PROMPT
         for source in ("llm", "retry"):
-            reply = llm(system, user)
+            try:
+                reply = llm(system, user)
+            except (OSError, HTTPException, ValueError, LookupError, TypeError):
+                # Unreachable, cut off, or not a chat reply.
+                break
             problems = check_reply(reply, card.family, profile)
             if not problems:
                 return reply.strip(), source
