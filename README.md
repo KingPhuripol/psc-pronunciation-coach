@@ -144,4 +144,4 @@ In an eight-week classroom study (N = 80), the PSC group gained 0.85 on average 
 }
 ```
 
-No license has been chosen for this code yet, so all rights are reserved. The trained weights and the cover use [speechocean762](https://www.openslr.org/101/) and [LibriSpeech](https://www.openslr.org/12/), both CC BY 4.0.
+The code is under the [MIT license](LICENSE). The trained weights and the cover were made from [speechocean762](https://www.openslr.org/101/) and [LibriSpeech](https://www.openslr.org/12/), both CC BY 4.0, so keep their attribution if you share them. The paper itself is not covered by this license.
